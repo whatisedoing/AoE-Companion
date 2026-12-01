@@ -196,6 +196,7 @@
   .game { display:flex; flex-direction:column; gap:1px; padding:9px 12px; margin-bottom:6px; border-radius:10px; border:1px solid var(--line); border-left:5px solid var(--line); background:var(--card); font-size:14px; }
   .game { cursor:pointer; } .gedit { margin-top:8px; padding-top:8px; border-top:1px dashed var(--line); cursor:default; }
   .game b { font:700 15px var(--head); } .game.win { border-left-color:var(--wood); } .game.loss { border-left-color:var(--brick); }
+  .speedbox { margin-bottom:12px; } .speedbox .chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
   .dock { position:fixed; left:0; right:0; bottom:0; padding:10px 14px calc(10px + env(safe-area-inset-bottom)); background:rgba(31,24,20,.96); border-top:2px solid var(--gold); display:flex; gap:10px; align-items:center; justify-content:center; backdrop-filter:blur(6px); z-index:5; }
   .dock .time { font:700 24px var(--head); min-width:78px; text-align:center; }
   .dock button { border:1px solid var(--line); background:var(--card2); color:var(--text); border-radius:10px; height:46px; min-width:46px; padding:0 14px; font:700 16px var(--body); cursor:pointer; }
@@ -229,7 +230,8 @@ const SUPABASE_URL  = "https://wupafyrlpzxbvhpvpfvg.supabase.co";
 const SUPABASE_ANON = "sb_publishable_3O7138aIMet40AwenYXGNQ_5hPBZewU";
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
 
-const APP_VERSION = "v4.9";
+const APP_VERSION = "v5.0";
+const SPEEDS = [["Slow", 1.0], ["Casual", 1.5], ["Normal", 1.7], ["Fast", 2.0]];   // in-game clock seconds per real second
 const VIL_SECS = 25;   // seconds to make one villager
 const $app = document.getElementById("app");
 let user = null, timer = null, wake = null;
@@ -868,6 +870,16 @@ async function screenBuild(id) {
   const hasOpen = tl.some(s => s.open);
   const linked = i => timed.find(j => j > i);
 
+  let running = false;
+  let speed = store.get("speed", 1.7);
+  const speedBox = h("div", { class: "speedbox" });
+  const drawSpeed = () => {
+    speedBox.replaceChildren(
+      h("div", { class: "small" }, "Game speed (the timer follows the in-game clock)"),
+      h("div", { class: "chips" }, SPEEDS.map(([n, v]) => h("button", { class: "chip" + (v === speed ? " on" : ""), onclick: () => { speed = v; store.set("speed", v); drawSpeed(); } }, n + " " + v + "x"))));
+  };
+  drawSpeed();
+
   /* matchup (enemy civs / army tags) */
   let enemy = store.get("enemy", { civs: [], tags: [] });
   const enemyTags = () => { const set = new Set(enemy.tags); enemy.civs.forEach(c => (CIV_TAGS[c] || []).forEach(x => set.add(x))); return [...set]; };
@@ -907,6 +919,7 @@ async function screenBuild(id) {
       h("div", { class: "bar" }));
     row.addEventListener("click", e => {
       if (e.target.closest(".opt")) return;
+      if (running) { seek(tl[i].start, i); return; }   // timer running: tap a step to jump straight to it
       selected = selected === i ? -1 : i;
       rows.forEach((r, j) => r.classList.toggle("sel", j === selected));
     });
@@ -920,7 +933,7 @@ async function screenBuild(id) {
       h("div", { class: "sheet" },
         h("div", { class: "sheettitle" }, tl[i].m ? tl[i].m : "Step " + tl[i].g + (tl[i].label ? " · " + tl[i].label.toLowerCase() : "")),
         btn("✎  Edit this step", () => { location.hash = "#/edit/" + id + "/" + i; }),
-        btn("▶  Start the timer from here", () => seek(tl[i].start)),
+        running ? null : btn("▶  Start the timer from here", () => seek(tl[i].start, i)),
         btn("Cancel", null, "cancel")));
     document.body.append(bg);
   }
@@ -974,6 +987,7 @@ async function screenBuild(id) {
       h("button", { class: "hbtn", onclick: () => location.hash = "#/edit/" + id }, "Edit"),
       h("h1", {}, b.title), h("p", {}, "Build Guide" + (b.civ ? " · " + b.civ : ""))),
     h("main", {},
+      speedBox,
       sec("Build Overview", b.overview), sec("Pros & Cons", [b.pros, b.cons].filter(Boolean).join("\n\n")), sec("Tips", b.tips),
       matchup,
       h("div", { class: "toggles" },
@@ -984,7 +998,7 @@ async function screenBuild(id) {
   drawChips(); updateChoices();
 
   /* ---- timer ---- */
-  let elapsed = 0, running = false, last = 0, curIdx = -1;
+  let elapsed = 0, last = 0, curIdx = -1;
   function currentIdx() {
     if (!timed.length) return -1;
     const hit = timed.find(i => !tl[i].open && elapsed >= tl[i].start && elapsed < tl[i].start + tl[i].dur);
@@ -1012,11 +1026,14 @@ async function screenBuild(id) {
       if (started && cur >= 0 && store.get("autoscroll", true)) rows[cur].scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }
-  function tick() { const now = Date.now(); elapsed += (now - last) / 1000; last = now; if (!hasOpen && elapsed >= total) { elapsed = total; pause(); return; } paint(); }
+  function tick() { const now = Date.now(); elapsed += ((now - last) / 1000) * speed; last = now; if (!hasOpen && elapsed >= total) { elapsed = total; pause(); return; } paint(); }
   function start() { if (!hasOpen && elapsed >= total) elapsed = 0; running = true; last = Date.now(); goBtn.textContent = "PAUSE"; timer = setInterval(tick, 250); holdWake(); paint(); }
   function pause() { running = false; goBtn.textContent = "START"; stopTimer(); paint(); }
   function reset() { pause(); elapsed = 0; curIdx = -1; paint(); window.scrollTo({ top: 0, behavior: "smooth" }); }
-  function seek(sec) { elapsed = sec; last = Date.now(); curIdx = -1; paint(); }
+  function seek(sec, rowIdx) {
+    elapsed = sec; last = Date.now(); curIdx = -1; paint();
+    if (rowIdx !== undefined && rows[rowIdx]) rows[rowIdx].scrollIntoView({ behavior: "smooth", block: "start" });
+  }
   function stepBy(d) {
     const here = timed.findIndex(i => !tl[i].open ? (elapsed >= tl[i].start && elapsed < tl[i].start + tl[i].dur) : elapsed >= tl[i].start);
     const to = Math.min(timed.length - 1, Math.max(0, (here < 0 ? 0 : here) + d));
