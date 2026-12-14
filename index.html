@@ -230,7 +230,7 @@ const SUPABASE_URL  = "https://wupafyrlpzxbvhpvpfvg.supabase.co";
 const SUPABASE_ANON = "sb_publishable_3O7138aIMet40AwenYXGNQ_5hPBZewU";
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
 
-const APP_VERSION = "v5.0";
+const APP_VERSION = "v5.1";
 const SPEEDS = [["Slow", 1.0], ["Casual", 1.5], ["Normal", 1.7], ["Fast", 2.0]];   // in-game clock seconds per real second
 const VIL_SECS = 25;   // seconds to make one villager
 const $app = document.getElementById("app");
@@ -544,6 +544,51 @@ const SEEDS = [{
     GRP(30, 38,
       I("Farms", "Send your new Villagers to build Farms next to your Town Center or Mills", "food"),
       I("Farms", "Build new Farms around your Mill", "food", { pre: "Take villagers from Berries as they get depleted to..." }))
+  ]
+},
+{
+  title: "Fast Imperial (Imperial Rush)", strategy: "Fast Imperial",
+  overview: "A basic Fast Imperial: click Feudal at 25 villagers, Castle at 27, build a Monastery and Siege Workshop while you keep making villagers, then click Imperial around 37 villagers (roughly 19:00 on the in-game clock). It is high risk, so it works best against passive opponents and with civs that are strong in Imperial. Timings are approximate; adjust after you try it.",
+  steps: [...HEAD(),
+    GRP(8, 9, I("Wood", "Send your new Villagers to collect Wood", "wood")),
+    GRP(10, 10, I("Lure Boar", "Send your new Villager to lure the nearest Boar", "food")),
+    GRP(11, 11, I("2 Houses", "Send your new Villager to build two houses near your Berries", "other", { then: "When finished, build a Mill on Berries" }), LURE2()),
+    GRP(12, 14, I("Berries", "Send your new Villagers to Berries", "food")),
+    GRP(15, 18, I("Farms", "Send your new Villagers to build Farms next to your Town Center or Mill", "food"),
+      I("Sheep / Boar", "Keep a few Villagers on Sheep and Boar until they run out", "food", { side: true })),
+    GRP(19, 23, I("Wood", "Send your new Villagers to collect Wood", "wood"), I("House", "Build a House whenever you are 2 population from the cap", "other", { side: true })),
+    GRP(24, 25, I("Gold", "Send your new Villagers to mine Gold", "gold")),
+    WAIT("25", 130, "FEUDAL RESEARCH",
+      I("Loom", "Research Loom in your Town Center", "other"),
+      I("Feudal Age", "Advance to the Feudal Age in your Town Center", "other")),
+    M("Feudal Age", "feudal"),
+    NOW("25",
+      I("Gold", "Send your new Villagers to mine Gold", "gold"),
+      I("Double-Bit Axe", "Research Double-Bit Axe in a Lumber Camp", "wood"),
+      I("Horse Collar", "Research Horse Collar in your Mill", "food")),
+    GRP(26, 27,
+      I("Blacksmith", "Build a Blacksmith", "other"),
+      I("Market", "Build a Market", "other"),
+      I("Gold", "Send your new Villagers to mine Gold", "gold")),
+    WAIT("27", 160, "CASTLE RESEARCH",
+      I("Castle Age", "Queue Castle Age in your Town Center (800 Food, 200 Gold)", "other")),
+    M("Castle Age", "castle"),
+    NOW("27",
+      I("Monastery", "Two Villagers build a Monastery", "other", { then: "When finished, send them to Gold" }),
+      I("Siege Workshop", "Two Villagers build a Siege Workshop", "other", { then: "When finished, send them to Gold" }),
+      I("Gold Mining", "Research Gold Mining at a Mining Camp", "gold"),
+      I("Heavy Plow", "Research Heavy Plow at your Mill", "food")),
+    GRP(28, 31, I("Farms", "Send your new Villagers to build Farms", "food"), I("Gold", "Put some of your new Villagers on Gold", "gold")),
+    GRP(32, 37, I("Farms", "Send your new Villagers to build Farms", "food"),
+      I("Bow Saw", "Research Bow Saw in a Lumber Camp", "wood", { side: true }),
+      I("Gold", "Keep enough Villagers on Gold for 800 Gold", "gold", { side: true })),
+    WAIT("37", 190, "IMPERIAL RESEARCH",
+      I("Imperial Age", "Advance to the Imperial Age in your Town Center (1000 Food, 800 Gold)", "other"),
+      I("Keep producing", "Keep making Villagers, and Villagers on Wood and Food, while you wait", "other", { side: true })),
+    M("Imperial Age", "imperial"),
+    OPENG("37",
+      I("Imperial army", "Switch to your strongest Imperial units, such as siege and gunpowder if your civ has them", "other"),
+      I("Blacksmith upgrades", "Start your key Imperial upgrades at the Blacksmith and University", "other"))
   ]
 }];
 
