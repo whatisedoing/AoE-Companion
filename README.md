@@ -16,7 +16,7 @@ Personal Age of Empires II helper: step-by-step build orders with a timer, a bui
 | `index.html` | The whole app: styles, screens, starter builds and logic |
 | `sw.js` | Offline fallback (always tries the network first) |
 | `manifest.json` | Name and icons for "Add to Home screen" |
-| `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` | App icons |
+| `icons/` | App icons |
 
 ## Finding your way around `index.html`
 Search for these comment headings: `tiny helpers`, `enemy civs`, `build data`, `screens`, `timer`, `router`.
