@@ -22,6 +22,7 @@ Personal Age of Empires II helper: step-by-step build orders with a timer, a bui
 Search for these comment headings: `tiny helpers`, `enemy civs`, `build data`, `screens`, `timer`, `router`.
 
 ## Backend
+- Database setup is saved in [`supabase/`](supabase/)
 - Supabase project: **My Apps** (`wupafyrlpzxbvhpvpfvg`), shared with the other personal apps
 - Tables: `aoe_build_orders`, `aoe_settings`
 - The project URL and publishable key are near the top of the script in `index.html`
